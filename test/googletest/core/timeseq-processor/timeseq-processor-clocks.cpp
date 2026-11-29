@@ -279,6 +279,30 @@ TEST(TimeSeqProcessorClocks, ScriptShouldFailOnUnknownOutputRef) {
 	expectError(validationErrors, ValidationErrorCode::Ref_NotFound, "/clocks/0/lanes/0/output");
 }
 
+TEST(TimeSeqProcessorClocks, ClockWithGateHighDurationShouldNotAllowTriggerDuration) {
+	testing::NiceMock<MockEventListener> mockEventListener;
+	testing::NiceMock<MockTriggerHandler> mockTriggerHandler;
+	testing::NiceMock<MockSampleRateReader> mockSampleRateReader;
+	MockPortHandler mockPortHandler;
+	ProcessorLoader processorLoader(&mockPortHandler, nullptr, &mockTriggerHandler, &mockSampleRateReader, &mockEventListener, nullptr);
+	vector<ValidationError> validationErrors;
+    json json = R"({
+            "type": "not-things_timeseq_script",
+            "version": ")" SCRIPT_VERSION_1_4_0 R"(",
+            "clocks": [
+				{
+					"lanes": [
+						{ "durations": [ { "samples": 1 } ], "output": 1, "gate-high-duration": { "trigger": "my-trigger" } }
+					]
+				}
+			]
+        })"_json;
+
+	pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
+	ASSERT_EQ(validationErrors.size(), 1u);
+	expectError(validationErrors, ValidationErrorCode::ClockLane_GateHighDurationTrigger, "/clocks/0/lanes/0/gate-high-duration");
+}
+
 TEST(TimeSeqProcessorClocks, ScriptShouldParseClockLaneTimeScales) {
 	MockEventListener mockEventListener;
 	MockTriggerHandler mockTriggerHandler;

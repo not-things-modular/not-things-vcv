@@ -202,7 +202,7 @@ void DurationVariableHzProcessor::prepareForStart() {
 }
 
 
-DurationTriggerProcessor::DurationTriggerProcessor(const std::string triggerId, int division, TriggerHandler *triggerHandler) : m_triggerHandler(triggerHandler), m_triggerId(triggerId), m_division(division) {}
+DurationTriggerProcessor::DurationTriggerProcessor(const std::string triggerId, unsigned int division, TriggerHandler *triggerHandler) : m_triggerHandler(triggerHandler), m_triggerId(triggerId), m_division(division) {}
 
 void DurationTriggerProcessor::prepareForStart() {}
 

@@ -253,7 +253,7 @@ const shared_ptr<DurationProcessor> ProcessorScriptParser::parseDuration(const S
 		return make_shared<DurationVariableHzProcessor>(valueProcessor, m_sampleRateReader->getSampleRate());
 	} else if (scriptDuration->triggerId.size() > 0) {
 		// Construct a trigger-based duration processor
-		int division = scriptDuration->triggerDivision ? *scriptDuration->triggerDivision.get() : 1;
+		unsigned int division = scriptDuration->triggerDivision ? *scriptDuration->triggerDivision.get() : 1;
 		return make_shared<DurationTriggerProcessor>(scriptDuration->triggerId, division, m_triggerHandler);
 	} else {
 		// Construct a variable duration processor with a factor

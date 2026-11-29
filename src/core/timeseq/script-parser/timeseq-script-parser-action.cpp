@@ -228,7 +228,7 @@ ScriptAction JsonScriptParser::parseAction(const json& actionJson, bool allowRef
 				}
 				m_context.location.pop_back();
 			} else {
-				addValidationError(&m_context.validationErrors, m_context.location, ValidationErrorCode::Action_GateHighDurationTrigger, "'gate-high-duration' must be a duration object.");
+				addValidationError(&m_context.validationErrors, m_context.location, ValidationErrorCode::Action_GateHighDurationObject, "'gate-high-duration' must be a duration object.");
 			}
 		}
 

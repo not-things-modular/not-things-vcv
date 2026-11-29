@@ -464,7 +464,7 @@ struct DurationVariableHzProcessor : TimeDurationProcessor {
 };
 
 struct DurationTriggerProcessor : DurationProcessor {
-	DurationTriggerProcessor(const std::string triggerId, int division, TriggerHandler *triggerHandler);
+	DurationTriggerProcessor(const std::string triggerId, unsigned int division, TriggerHandler *triggerHandler);
 
 	void prepareForStart() override;
 	double process(double drift) override;
@@ -473,9 +473,9 @@ struct DurationTriggerProcessor : DurationProcessor {
 	nt_private:
 		TriggerHandler *m_triggerHandler;
 		const std::string m_triggerId;
-		int m_division;
+		unsigned int m_division;
 
-		int m_triggerCounter = 0;
+		unsigned int m_triggerCounter = 0;
 };
 
 struct ActionGateProcessor : ActionOngoingProcessor {

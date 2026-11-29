@@ -209,7 +209,7 @@ struct ScriptDuration {
 	std::unique_ptr<float> hz;
 	std::unique_ptr<ScriptValue> hzValue;
 	std::string triggerId;
-	std::unique_ptr<int> triggerDivision;
+	std::unique_ptr<unsigned int> triggerDivision;
 };
 
 struct ScriptAction : ScriptRefObject {

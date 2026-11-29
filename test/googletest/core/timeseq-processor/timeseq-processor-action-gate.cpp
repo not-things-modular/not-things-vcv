@@ -345,6 +345,76 @@ TEST(TimeSeqProcessorGateAction, GateActionWithGateHighDurationShouldRemainHighF
 	}
 }
 
+TEST(TimeSeqProcessorGateAction, GateActionWithGateHighDurationShouldNotAllowTriggerDuration) {
+	testing::NiceMock<MockEventListener> mockEventListener;
+	testing::NiceMock<MockTriggerHandler> mockTriggerHandler;
+	testing::NiceMock<MockSampleRateReader> mockSampleRateReader;
+	MockPortHandler mockPortHandler;
+	ProcessorLoader processorLoader(&mockPortHandler, nullptr, &mockTriggerHandler, &mockSampleRateReader, &mockEventListener, nullptr);
+	vector<ValidationError> validationErrors;
+    json json = R"({
+            "type": "not-things_timeseq_script",
+            "version": ")" SCRIPT_VERSION_1_4_0 R"(",
+            "timelines": [
+				{
+					"lanes": [
+						{
+							"segments": [
+								{
+									"duration": { "samples": 100 },
+									"actions": [ {
+										"timing": "gate",
+										"output": { "index": 1 },
+										"gate-high-duration": { "trigger": "my-trigger" }
+									} ]
+								}
+							]
+						}
+					]
+				}
+			]
+        })"_json;
+
+	pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
+	ASSERT_EQ(validationErrors.size(), 1u);
+	expectError(validationErrors, ValidationErrorCode::Action_GateHighDurationTrigger, "/timelines/0/lanes/0/segments/0/actions/0/gate-high-duration");
+}
+
+TEST(TimeSeqProcessorGateAction, GateActionWithNonObjectGateHighDurationShouldFail) {
+	testing::NiceMock<MockEventListener> mockEventListener;
+	testing::NiceMock<MockTriggerHandler> mockTriggerHandler;
+	testing::NiceMock<MockSampleRateReader> mockSampleRateReader;
+	MockPortHandler mockPortHandler;
+	ProcessorLoader processorLoader(&mockPortHandler, nullptr, &mockTriggerHandler, &mockSampleRateReader, &mockEventListener, nullptr);
+	vector<ValidationError> validationErrors;
+    json json = R"({
+            "type": "not-things_timeseq_script",
+            "version": ")" SCRIPT_VERSION_1_4_0 R"(",
+            "timelines": [
+				{
+					"lanes": [
+						{
+							"segments": [
+								{
+									"duration": { "samples": 100 },
+									"actions": [ {
+										"timing": "gate",
+										"output": { "index": 1 },
+										"gate-high-duration": "not-an-object"
+									} ]
+								}
+							]
+						}
+					]
+				}
+			]
+        })"_json;
+
+	pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
+	ASSERT_EQ(validationErrors.size(), 1u);
+	expectError(validationErrors, ValidationErrorCode::Action_GateHighDurationObject, "/timelines/0/lanes/0/segments/0/actions/0");
+}
+
 TEST(TimeSeqProcessorGateAction, GateActionWithGateHighDurationInSamplesShouldKeepGates1MsFromEdges) {
 	testing::NiceMock<MockEventListener> mockEventListener;
 	testing::NiceMock<MockTriggerHandler> mockTriggerHandler;

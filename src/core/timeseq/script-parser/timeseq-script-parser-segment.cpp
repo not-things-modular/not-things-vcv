@@ -166,7 +166,7 @@ ScriptDuration JsonScriptParser::parseDuration(const json& durationJson) {
 	json::const_iterator division = durationJson.find("division");
 	if (division != durationJson.end()) {
 		if ((division->is_number_integer()) && (division->get<int>() > 0)) {
-			duration.triggerDivision.reset(new int(division->get<int>()));
+			duration.triggerDivision.reset(new unsigned int(division->get<unsigned int>()));
 		} else {
 			addValidationError(&m_context.validationErrors, m_context.location, ValidationErrorCode::Duration_DivisionNumber, "'division' must be a positive integer number.");
 		}

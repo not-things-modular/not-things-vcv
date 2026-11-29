@@ -120,9 +120,9 @@ enum ValidationErrorCode {
 	Duration_BeatsButNoBmp = 808,
 	Duration_BarsButNoBpb = 809,
 	Duration_BeatsNotZero = 810,
-	Duration_TriggerNotString = 811,
-	Duration_DivisionNumber = 812,
-	Duration_DivisionWithoutTrigger = 813,
+	Duration_TriggerNotString = 811, // Since 1.4.0
+	Duration_DivisionNumber = 812, // Since 1.4.0
+	Duration_DivisionWithoutTrigger = 813, // Since 1.4.0
 
 	Action_RefOrInstance = 900,
 	Action_TimingEnum = 901,
@@ -306,6 +306,7 @@ enum ValidationErrorCode {
 	ClockLane_GateHighRatioRange = 2912, // Since 1.3.0
 	ClockLane_GateHighDurationObject = 2913, // Since 1.3.0
 	ClockLane_GateHighRatioOrGateHighDuration = 2914, // Since 1.3.0
+	ClockLane_GateHighDurationTrigger = 2915, // Since 1.4.0
 
 	NoError = 0,
 };

@@ -211,6 +211,9 @@ ScriptClockLane JsonScriptParser::parseClockLane(const json& clockLaneJson) {
 		if (gateHighDuration->is_object()) {
 			m_context.location.push_back("gate-high-duration");
 			clockLane.gateHighDuration.reset(new ScriptDuration(parseDuration(*gateHighDuration)));
+			if (clockLane.gateHighDuration.get()->triggerId.length() > 0) {
+				addValidationError(&m_context.validationErrors, m_context.location, ValidationErrorCode::ClockLane_GateHighDurationTrigger, "'gate-high-duration' can not be a trigger-based duration.");
+			}
 			m_context.location.pop_back();
 		} else {
 			addValidationError(&m_context.validationErrors, m_context.location, ValidationErrorCode::ClockLane_GateHighDurationObject, "'gate-high-duration' must be a duration object.");
