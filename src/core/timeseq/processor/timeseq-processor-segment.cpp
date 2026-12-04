@@ -85,13 +85,13 @@ void SegmentProcessor::processEndActions() {
 void SegmentProcessor::processOngoingActions(bool start, bool end) {
 	for (const shared_ptr<ActionOngoingProcessor>& actionProcessor : m_ongoingActions) {
 		if (start) {
-			actionProcessor->start(m_duration->getDuration());
+			actionProcessor->start(m_duration->getDuration(), m_duration->getTimingType());
 		}
 
 		if (end) {
 			actionProcessor->end();
 		} else {
-			actionProcessor->process(m_duration->getPosition());
+			actionProcessor->process(m_duration->getPosition(), m_duration->getTimingType());
 		}
 	}
 }
@@ -130,6 +130,10 @@ void DurationProcessor::resetPosition() {
 
 void DurationProcessor::increasePosition() {
 	m_position++;
+}
+
+DurationProcessor::TimingType TimeDurationProcessor::getTimingType() {
+	return TimingType::TYPE_TIME;
 }
 
 double TimeDurationProcessor::process(double drift) {
@@ -203,6 +207,10 @@ void DurationVariableHzProcessor::prepareForStart() {
 
 
 DurationTriggerProcessor::DurationTriggerProcessor(const std::string triggerId, unsigned int division, TriggerHandler *triggerHandler) : m_triggerHandler(triggerHandler), m_triggerId(triggerId), m_division(division) {}
+
+DurationProcessor::TimingType DurationTriggerProcessor::getTimingType() {
+	return TimingType::TYPE_TRIGGER;
+}
 
 void DurationTriggerProcessor::prepareForStart() {}
 

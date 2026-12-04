@@ -71,6 +71,10 @@ const shared_ptr<SegmentProcessor> ProcessorScriptParser::parseResolvedSegment(c
 	shared_ptr<DurationProcessor> durationProcessor = parseDuration(&scriptSegment->duration, timeScale);
 	m_context.location.pop_back();
 
+
+	// If the duration of the segment is trigger-based without division, validate that there are no gate actions present (which can't be performed on a 1-trigger length duration)
+	bool isSingleTriggerDuration = (scriptSegment->duration.triggerId.length() > 0) && ((!scriptSegment->duration.triggerDivision) || (*scriptSegment->duration.triggerDivision.get() == 1));
+
 	int count = 0;
 	vector<shared_ptr<ActionProcessor>> startActions;
 	vector<shared_ptr<ActionProcessor>> endActions;
@@ -92,6 +96,10 @@ const shared_ptr<SegmentProcessor> ProcessorScriptParser::parseResolvedSegment(c
 			} else if (resolvedAction->timing == ScriptAction::ActionTiming::GLIDE) {
 				ongoingActions.push_back(parseResolvedGlideAction(resolvedAction));
 			} else if (resolvedAction->timing == ScriptAction::ActionTiming::GATE) {
+				if (isSingleTriggerDuration) {
+					// It's a single-trigger-duration segment, so gates can't be used since we have no half-way point to move the gate from low to high
+					addValidationError(m_context.validationErrors, m_context.location, ValidationErrorCode::Action_GateActionWithTriggerDurationWithoutDivision, "Gate actions can not be used in segments that have a trigger-based duration with a division that is less than 2.");
+				}
 				ongoingActions.push_back(parseResolvedGateAction(resolvedAction, timeScale));
 			}
 			m_context.popLocation();
