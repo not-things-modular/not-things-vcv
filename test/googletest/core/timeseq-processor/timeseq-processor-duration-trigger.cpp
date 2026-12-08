@@ -267,6 +267,138 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerAndDivisionShouldAdvanceOnEach
     }
 }
 
+TEST(TimeSeqProcessorDuration, DurationWithTriggerAndNoDivisionShouldHandleGlideActions) {
+    testing::NiceMock<MockEventListener> mockEventListener;
+    testing::NiceMock<MockTriggerHandler> mockTriggerHandler;
+    testing::NiceMock<MockSampleRateReader> mockSampleRateReader;
+    testing::NiceMock<MockPortHandler> mockPortHandler;
+    ProcessorLoader processorLoader(&mockPortHandler, nullptr, &mockTriggerHandler, &mockSampleRateReader, &mockEventListener, nullptr);
+    vector<ValidationError> validationErrors;
+    json json = R"({
+            "type": "not-things_timeseq_script",
+            "version": ")" SCRIPT_VERSION_1_4_0 R"(",
+            "timelines": [
+                {
+                    "lanes": [
+                        {
+                            "loop": true,
+                            "segments": [
+                                { "ref": "segment-1" }
+                            ]
+                        },
+                        {
+                            "loop": true,
+                            "segments": [
+                                { "ref": "segment-2" },
+                                { "ref": "segment-3" }
+                            ]
+                        }
+                    ]
+                }
+            ],
+            "component-pool": {
+                "segments" : [
+                    {
+                        "id": "segment-1",
+                        "duration": { "trigger": "trigger1" },
+                        "actions": [
+                            {
+                                "timing": "glide",
+                                "start-value": 0,
+                                "end-value": 10,
+                                "output": 1
+                            }
+                        ]
+                    },
+                    {
+                        "id": "segment-2",
+                        "duration": { "trigger": "trigger2" },
+                        "actions": [
+                            {
+                                "timing": "glide",
+                                "start-value": 1,
+                                "end-value": 5,
+                                "output": 2
+                            }
+                        ]
+                    },
+                    {
+                        "id": "segment-3",
+                        "duration": { "trigger": "trigger2", "division": 1 },
+                        "actions": [
+                            {
+                                "timing": "glide",
+                                "start-value": 9,
+                                "end-value": 6,
+                                "output": 2
+                            }
+                        ]
+                    }
+                ]
+            }
+        })"_json;
+
+    pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
+    EXPECT_NO_ERRORS(validationErrors);
+    ASSERT_EQ(script.second->m_timelines.size(), 1u);
+    EXPECT_EQ(script.second->m_timelines[0]->m_lanes.size(), 2u);
+    EXPECT_EQ(script.second->m_timelines[0]->m_lanes[0]->m_segments.size(), 1u);
+    EXPECT_EQ(script.second->m_timelines[0]->m_lanes[1]->m_segments.size(), 2u);
+
+    vector<string> emptyTriggers = {};
+    vector<string> durationTrigger1 = { "trigger1" };
+    vector<string> durationTrigger2 = { "trigger2" };
+    {
+        testing::InSequence inSequence;
+
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers)); // The first getTrigger for the lane start/stop detection
+        // Both lanes should start their first segment on the start value
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers)); // Don't let the segment in the first lane complete yet
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(0, 0, 0.f)).Times(1);
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(durationTrigger2)); // Let the segment in the second lane complete
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(1, 0, 5.f)).Times(1); // The first segment of the second lane immediately completed, so it should immediately jump to the end of the glide
+
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers)); // The first getTrigger for the lane start/stop detection
+        // Let the first lane complete a segment, and the second lane waits
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(durationTrigger1));
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(0, 0, 10.f)).Times(1); // The segment of the first lane should move to the end glide value now
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(1, 0, 9.f)).Times(1); // The second segment of the second lane should now go to the start value
+
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers)); // The first getTrigger for the lane start/stop detection
+        // Let both lanes complete a segment
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(durationTrigger1));
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(0, 0, 10.f)).Times(1); // The segment of the first lane should immediately go to the end glide value again
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(durationTrigger2));
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(1, 0, 6.f)).Times(1); // The second segment of the second lane should now go to its end value
+
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers)); // The first getTrigger for the lane start/stop detection
+        // Let both lanes wait
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(0, 0, 0.f)).Times(1); // The segment of the first lane should stay on the start glide value
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(1, 0, 1.f)).Times(1); // The first segment of the second lane should now go to its start value
+
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers)); // The first getTrigger for the lane start/stop detection
+        // Let both lanes wait again
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(0, 0, 0.f)).Times(1); // Glide actions always perform their action, so even though the duration is waiting, the action will still perform an update
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(1, 0, 1.f)).Times(1); // Glide actions always perform their action, so even though the duration is waiting, the action will still perform an update
+
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers)); // The first getTrigger for the lane start/stop detection
+        // Only advance the second lane
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(0, 0, 0.f)).Times(1); // Glide actions always perform their action, so even though the duration is waiting, the action will still perform an update
+        EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(durationTrigger2));
+        EXPECT_CALL(mockPortHandler, setOutputPortVoltage(1, 0, 5.f)).Times(1); // The first segment of the second lane should now go to its end value
+    }
+
+    for (int i = 0; i < 6; i++) {
+        script.second->process();
+    }
+}
+
 // TEST(TimeSeqProcessorDuration, DurationWithTriggerAndDivisionShouldHandleGlideAndGateActions) {
 //     testing::NiceMock<MockEventListener> mockEventListener;
 //     testing::NiceMock<MockTriggerHandler> mockTriggerHandler;
