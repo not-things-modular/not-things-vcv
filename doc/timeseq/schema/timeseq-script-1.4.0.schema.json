@@ -511,7 +511,9 @@
 							"minimum": 1
 						}
 					},
-					"required": [ "trigger" ]
+					"required": [ "trigger" ],
+					"patternProperties": { "^x-": true },
+					"additionalProperties": false
 				}
 			]
 		},
