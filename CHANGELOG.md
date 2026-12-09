@@ -6,6 +6,7 @@
   * Added TimeSeq Output Expander module
   * Allow up to 96 outputs to be addressed in TimeSeq scripts to allow adressing the TimeSeq Output Expander ports
   * Update JSON Schema definition to v1.4.0 for increase of addressable output ports and to allow trigger-based durations
+  * Add support for trigger-based durations in TimeSeq segments iso only time-based durations
 
 ## 2.0.8 (2026-07-14)
 
