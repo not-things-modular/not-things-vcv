@@ -13,6 +13,7 @@ Since the TimeSeq JSON schema uses a nested object structure, following hierarch
       * [segments](#segment) - The core timing object of TimeSeq
         * [duration](#duration) - Identify the length of a *segment*
           * [variable-length duration](#variable-length-durations) - duration lengths based on *value*s
+          * [trigger-based duration](#trigger-based-durations) - durations based on *trigger*s
         * [segment-block](#segment-block) - Allow grouping of several *segment*s
         * [action](#action) - The core functional component of TimeSeq
           * [if](#if) - Allow conditional executing of *action*s
@@ -562,6 +563,10 @@ The duration is expressed in `millis`, which is set to the current value of the 
     }
 }
 ```
+
+### Variable-length durations
+
+Since TimeSeq script version 1.4.0, the duration of a segment can also be tied to triggers (both [input triggers](#input-trigger) and internal trigger [actions](#action).
 
 ## segment-block
 
