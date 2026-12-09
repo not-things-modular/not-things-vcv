@@ -543,7 +543,7 @@ When using a *value*-based `beats` duration, it is not possible to also specify 
 
 *Variable-length durations were introduced in TimeSeq script version 1.1.0.*
 
-### Examples of Variable-length Durations
+#### Examples of Variable-length Durations
 
 The duration is expressed in `beats`, its length is determined by the voltage of input 2:
 
@@ -564,9 +564,79 @@ The duration is expressed in `millis`, which is set to the current value of the 
 }
 ```
 
-### Variable-length durations
+### Trigger-based durations
 
-Since TimeSeq script version 1.4.0, the duration of a segment can also be tied to triggers (both [input triggers](#input-trigger) and internal trigger [actions](#action).
+Since TimeSeq script version 1.4.0, the duration of a segment can also be tied to triggers (both [input triggers](#input-trigger) and internal trigger [actions](#action). Intead of using a time-based progress, the duration advances when the specified trigger is detected. By default, the segment that uses a trigger-based duration will complete as soon as that trigger is detected while the segment is active. It is however possible to specify a `division`, which specifies that a trigger must be detected a specific number of times before the duration is considered to be complete. The timing of the trigger signal is not checked. Both triggers with a contant timing and a variable or random timing can be used as trigger source.
+
+The presence of a trigger is only checked when the segment that uses the trigger-based duration is active. If a trigger with the same ID is fired before or after the segment is active, this will not be "remembered" as an occurance of that trigger when the segment becomes active later on. The presence of a trigger is checked on each consecutive iteration of the script processign (i.e. on each VCV Rack sample). If two consecutive iterations of the script detect a trigger, the trigger-based duration will handle this as two distinct trigger occurances.
+
+Since the use of triggers decouples a segment from absolute timing information, a few special rules apply to trigger-based durations:
+
+* Actions with a [start](#start-and-end-actions) timing will be executed immediately when a segment with a trigger-based duration becomes active (i.e. before the trigger is detected).
+* Actions with an [end](#start-and-end-actions) timing will be executed when the final trigger of the segment with a trigger-based duration is detected (depending on the trigger `division` value).
+* Trigger-based durations don't have a predefined time-based length. If [glide](#glide-actions) and/or [gate](#gate-actions) are used within a segment that uses a trigger-based duration, the changes performed by these actions can only be as accurate as the trigger `division` used by the `duration`. Glide values only change at the start of the segment and when a trigger is received - and stay constant in between the triggers. Gate outputs can only move from low to high when a trigger is received.
+* Gate actions have two phases: a 'high' state and a 'low' state. In order to be able to provide these two phases, if a gate action is used in a segment with a trigger-based duration, that duration must have a trigger `division`of at least `2` to allow the move from a 'high' to 'low' state to be performed.
+* Trigger-based durations can only be used in [segment](#segment) durations. Other schema elements that use durations (such as the `gate-high-duration` of [gate actions](#gate-actions) or of a [clock-lane](#clock-lane)) can not use trigger-based durations.
+
+#### Trigger-based duration properties
+| property | required | type | description |
+| --- | --- | --- | --- |
+| `trigger` | yes | string | The id of the trigger that will cause the duration to advance or complete |
+| `division` | no | unsigned number | The number of times that the trigger must be detected before the duration completes. Defaults to `1` if no supplied. |
+
+#### Examples of Variable-length Durations
+
+A segment that uses a trigger-based duration. No `division` is specified, so as soon as the `my-trigger` trigger is detected, the segment will complete, and the first output will be set to 5V.
+
+```json
+{
+    "duration": {
+        "trigger": "my-trigger"
+    },
+    "actions": [
+        {
+            "timing": "end",
+            "set-value": {
+                "output": 1,
+                "voltage": 5
+            }
+        }
+    ]
+}
+```
+
+A segment that uses a trigger-based duration with a `division`. When the segment starts, output 1 is set to 0V due to the `start` action, and output 2 is set to 2V due to the `start-value` of the `glide` action. 9 occurances of the `my-trigger` trigger must be detected for the segment to complete. Each time such a trigger is detected, the `glide` action will move the voltage on output 2 up from 2V to 8V. When 9 triggers have been detected, the segment will end, and the `end` action will set output 1 to 10V.
+
+```json
+{
+    "duration": {
+        "trigger": "my-trigger",
+        "division": 9
+    },
+    "actions": [
+        {
+            "timing": "start",
+            "set-value": {
+                "output": 1,
+                "voltage": 0
+            }
+        },
+        {
+            "timing": "end",
+            "set-value": {
+                "output": 1,
+                "voltage": 10
+            }
+        },
+        {
+            "timing": "glide",
+            "start-value": 2,
+            "end-value": 8,
+            "output": 2
+        }
+    ]
+}
+```
 
 ## segment-block
 
