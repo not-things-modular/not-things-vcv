@@ -580,6 +580,8 @@ Since the use of triggers decouples a segment from absolute timing information, 
 * Gate actions have two phases: a 'high' state and a 'low' state. In order to be able to provide these two phases, if a gate action is used in a segment with a trigger-based duration, that duration must have a trigger `division` of at least `2` to allow the move from a 'high' to 'low' state to be performed.
 * Trigger-based durations can only be used in [segment](#segment) or [clock-lane](#clock-lane) durations. Other schema elements that use durations (such as the `gate-high-duration` of [gate actions](#gate-actions) and the `gate-high-duration` property of [clock-lane](#clock-lane)) cannot use trigger-based durations.
 
+> Note: As described in the [TimeSeq Script overview](TIMESEQ-SCRIPT.md#triggers), when a trigger is fired internally, that trigger will only become active on the next iteration of the script. As such, if a trigger [action](#action) fires a trigger, a trigger-based duration that follows that action in the script will not immediately detect that trigger, but will only detect it in the next script processing iteration.
+
 #### Trigger-based duration properties
 | property | required | type | description |
 | --- | --- | --- | --- |
