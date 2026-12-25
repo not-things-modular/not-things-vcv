@@ -195,19 +195,20 @@ void ActionGateProcessor::start(uint64_t glideLength, DurationProcessor::TimingT
 		} else {
 			float position;
 
-			if (m_gateHighDuration) {
-				// Prepare the duration processor, and use its duration
-				m_gateHighDuration->prepareForStart();
-				position = m_gateHighDuration->getDuration();
-
-			} else {
-				// There is no gate high duration, so use the ratio instead.
-				position = m_gateHighRatio * glideLength;
-			}
-
 			// If it's a time-based timing, try to make the gate segments at least one millisecond
 			if (timingType == DurationProcessor::TimingType::TYPE_TIME) {
-				// There are at least two milliseconds, so we can can make sure there is at least one millisecond high, and one low (to allow for correct gate detection further down the patch chain)
+				// Time-based gates can have a gate high duration, or a ratio
+				if (m_gateHighDuration) {
+					// Prepare the duration processor, and use its duration
+					m_gateHighDuration->prepareForStart();
+					position = m_gateHighDuration->getDuration();
+
+				} else {
+					// There is no gate high duration, so use the ratio instead.
+					position = m_gateHighRatio * glideLength;
+				}
+
+				// Try to make the gate segments at least one millisecond: one millisecond high, and one low (to allow for correct gate detection further down the patch chain)
 				if (position < m_samplesIn2Ms / 2) {
 					m_gateLowPosition = fmax(ceil(m_samplesIn2Ms / 2), 1.f);
 				} else if (glideLength - position < m_samplesIn2Ms / 2) {
@@ -216,7 +217,9 @@ void ActionGateProcessor::start(uint64_t glideLength, DurationProcessor::TimingT
 					m_gateLowPosition = fmax(ceil(position), 1.f);
 				}
 			} else {
-				// The timing is trigger-based, so determine the desired position, and make sure there's at least one trigger high and one trigger low signal
+				// The timing is trigger-based, so the position is ratio based, and the trigger duration added one to the actual length
+				position = m_gateHighRatio * (glideLength - 1);
+				// Determine the desired position, and make sure there's at least one trigger high and one trigger low signal
 				m_gateLowPosition = fmin(fmax(ceil(position), 1.f), glideLength - 1);
 			}
 		}
@@ -228,7 +231,13 @@ void ActionGateProcessor::start(uint64_t glideLength, DurationProcessor::TimingT
 
 void ActionGateProcessor::process(uint64_t glidePosition, DurationProcessor::TimingType timingType) {
 	if ((shouldProcess()) && (m_gateHigh)) {
-		if (glidePosition > m_gateLowPosition) {
+		bool closeGate = false;
+		if (timingType == DurationProcessor::TimingType::TYPE_TIME) {
+			closeGate = (glidePosition > m_gateLowPosition);
+		} else {
+			closeGate = glidePosition > ((double) m_gateLowPosition) - 0.001f;
+		}
+		if (closeGate) {
 			m_gateHigh = false;
 			m_portHandler->setOutputPortVoltage(m_outputPort, m_outputChannel, 0.f);
 		}

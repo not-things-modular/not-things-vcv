@@ -1,0 +1,50 @@
+{
+	"$schema": "https://not-things.com/schemas/timeseq-script-1.4.0.schema.json",
+	"type": "not-things_timeseq_script",
+	"version": "1.4.0",
+	"input-triggers": [
+		{
+			"x-description": "The input port on which the external clock signal is received",
+			"id": "input-clock-trigger",
+			"input": 1
+		}
+	],
+	"timelines": [
+		{
+			"lanes": [
+				{
+					"loop": true,
+					"x-description": "A lane in which the segments advance when a trigger is received",
+					"segments": [
+						{
+							"x-description": "A segment that sends out a gate-high (10V) signal on output 1 for the duration of one input trigger",
+							"duration": { "trigger": "input-clock-trigger" },
+							"actions": [
+								{
+									"x-description": "Set output 1 to 10V",
+									"set-value": {
+										"output": 1,
+										"value": 10
+									}
+								}
+							]
+						},
+						{
+							"x-description": "A segment that sends out a gate-low (0V) signal on output 1 for the duration of one input trigger",
+							"duration": { "trigger": "input-clock-trigger" },
+							"actions": [
+								{
+									"x-description": "Set output 1 to 0V",
+									"set-value": {
+										"output": 1,
+										"value": 0
+									}
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

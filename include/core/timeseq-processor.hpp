@@ -358,7 +358,7 @@ struct ActionRemoveFromSequenceProcessor : ActionProcessor {
 
 struct DurationProcessor {
 	enum TimingType { TYPE_TIME, TYPE_TRIGGER };
-	enum DurationState { STATE_START, STATE_PROGRESS, STATE_END }; 
+	enum DurationState { STATE_START, STATE_PROGRESS, STATE_END };
 	virtual void prepareForStart() = 0;
 
 	DurationState getState();
