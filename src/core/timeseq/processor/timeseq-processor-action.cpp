@@ -93,7 +93,7 @@ void ActionRemoveFromSequenceProcessor::processAction() {
 
 ActionOngoingProcessor::ActionOngoingProcessor(const shared_ptr<IfProcessor>& ifProcessor) : m_ifProcessor(ifProcessor) {}
 
-void ActionOngoingProcessor::start(uint64_t glideLength, DurationProcessor::TimingType timingType) {
+void ActionOngoingProcessor::start(uint64_t glideLength) {
 	m_if = (!m_ifProcessor) || m_ifProcessor->process(nullptr);
 }
 
@@ -120,8 +120,8 @@ ActionGlideProcessor::ActionGlideProcessor(
 	}
 }
 
-void ActionGlideProcessor::start(uint64_t glideLength, DurationProcessor::TimingType timingType) {
-	ActionOngoingProcessor::start(glideLength, timingType);
+void ActionGlideProcessor::start(uint64_t glideLength) {
+	ActionOngoingProcessor::start(glideLength);
 
 	if (shouldProcess()) {
 		m_startValue = m_startValueProcessor->process();
@@ -132,7 +132,7 @@ void ActionGlideProcessor::start(uint64_t glideLength, DurationProcessor::Timing
 	}
 }
 
-void ActionGlideProcessor::process(uint64_t glidePosition, DurationProcessor::TimingType timingType) {
+void ActionGlideProcessor::process(uint64_t glidePosition) {
 	if (shouldProcess()) {
 		// The position coming from the DurationProcessor goes from 1 until duration.
 		// For glide actions, we want the first call to be at position 0 so that the exact start value is used for the first iteration.
@@ -185,42 +185,34 @@ double ActionGlideProcessor::calculateSigEase(float ease) {
 ActionGateProcessor::ActionGateProcessor(float gateHighRatio, const shared_ptr<DurationProcessor> gateHighDuration, const shared_ptr<IfProcessor>& ifProcessor, int outputPort, int outputChannel, float sampleRate, PortHandler* portHandler) :
 	ActionOngoingProcessor(ifProcessor), m_portHandler(portHandler), m_outputPort(outputPort), m_outputChannel(outputChannel), m_gateHighRatio(gateHighRatio), m_gateHighDuration(gateHighDuration), m_samplesIn2Ms(sampleRate / 500) {}
 
-void ActionGateProcessor::start(uint64_t glideLength, DurationProcessor::TimingType timingType) {
-	ActionOngoingProcessor::start(glideLength, timingType);
+void ActionGateProcessor::start(uint64_t glideLength) {
+	ActionOngoingProcessor::start(glideLength);
 
 	if (shouldProcess()) {
-		// If the glideLength is less than 2 ms on a time-based timing, divide the high and low durations equally
-		if ((glideLength < m_samplesIn2Ms) && (timingType == DurationProcessor::TimingType::TYPE_TIME)) {
+		// If the glideLength is less than 2 ms, divide the high and low durations equally
+		if (glideLength < m_samplesIn2Ms) {
 			m_gateLowPosition = fmax(ceil(glideLength / 2), 1.f);
 		} else {
 			float position;
 
-			// If it's a time-based timing, try to make the gate segments at least one millisecond
-			if (timingType == DurationProcessor::TimingType::TYPE_TIME) {
-				// Time-based gates can have a gate high duration, or a ratio
-				if (m_gateHighDuration) {
-					// Prepare the duration processor, and use its duration
-					m_gateHighDuration->prepareForStart();
-					position = m_gateHighDuration->getDuration();
+			// Gates can have a gate high duration, or a ratio
+			if (m_gateHighDuration) {
+				// Prepare the duration processor, and use its duration
+				m_gateHighDuration->prepareForStart();
+				position = m_gateHighDuration->getDuration();
 
-				} else {
-					// There is no gate high duration, so use the ratio instead.
-					position = m_gateHighRatio * glideLength;
-				}
-
-				// Try to make the gate segments at least one millisecond: one millisecond high, and one low (to allow for correct gate detection further down the patch chain)
-				if (position < m_samplesIn2Ms / 2) {
-					m_gateLowPosition = fmax(ceil(m_samplesIn2Ms / 2), 1.f);
-				} else if (glideLength - position < m_samplesIn2Ms / 2) {
-					m_gateLowPosition = fmax(ceil(glideLength - (m_samplesIn2Ms / 2)), 1.f);
-				} else {
-					m_gateLowPosition = fmax(ceil(position), 1.f);
-				}
 			} else {
-				// The timing is trigger-based, so the position is ratio based, and the trigger duration added one to the actual length
-				position = m_gateHighRatio * (glideLength - 1);
-				// Determine the desired position, and make sure there's at least one trigger high and one trigger low signal
-				m_gateLowPosition = fmin(fmax(ceil(position), 1.f), glideLength - 1);
+				// There is no gate high duration, so use the ratio instead.
+				position = m_gateHighRatio * glideLength;
+			}
+
+			// Try to make the gate segments at least one millisecond: one millisecond high, and one low (to allow for correct gate detection further down the patch chain)
+			if (position < m_samplesIn2Ms / 2) {
+				m_gateLowPosition = fmax(floor(m_samplesIn2Ms / 2), 1.f);
+			} else if (glideLength - position < m_samplesIn2Ms / 2) {
+				m_gateLowPosition = fmax(floor(glideLength - (m_samplesIn2Ms / 2)), 1.f);
+			} else {
+				m_gateLowPosition = fmax(floor(position), 1.f);
 			}
 		}
 
@@ -229,15 +221,9 @@ void ActionGateProcessor::start(uint64_t glideLength, DurationProcessor::TimingT
 	}
 }
 
-void ActionGateProcessor::process(uint64_t glidePosition, DurationProcessor::TimingType timingType) {
+void ActionGateProcessor::process(uint64_t glidePosition) {
 	if ((shouldProcess()) && (m_gateHigh)) {
-		bool closeGate = false;
-		if (timingType == DurationProcessor::TimingType::TYPE_TIME) {
-			closeGate = (glidePosition > m_gateLowPosition);
-		} else {
-			closeGate = glidePosition > ((double) m_gateLowPosition) - 0.001f;
-		}
-		if (closeGate) {
+		if (glidePosition > m_gateLowPosition) {
 			m_gateHigh = false;
 			m_portHandler->setOutputPortVoltage(m_outputPort, m_outputChannel, 0.f);
 		}

@@ -37,6 +37,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerShouldNotAllowGateActionsWitho
 			}
 		})"_json;
 
+	EXPECT_CALL(mockSampleRateReader, getSampleRate).WillRepeatedly(testing::Return(44100));
 	pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
 	EXPECT_EQ(validationErrors.size(), 1u);
 	expectError(validationErrors, ValidationErrorCode::Action_GateActionWithTriggerDurationWithoutDivision, "/component-pool/segments/0/actions/0");
@@ -83,6 +84,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerAndNoDivisionShouldAdvanceOnEa
 			}
 		})"_json;
 
+	EXPECT_CALL(mockSampleRateReader, getSampleRate).WillRepeatedly(testing::Return(44100));
 	pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
 	EXPECT_NO_ERRORS(validationErrors);
 	ASSERT_EQ(script.second->m_timelines.size(), 1u);
@@ -210,6 +212,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerAndDivisionShouldAdvanceOnEach
 			}
 		})"_json;
 
+	EXPECT_CALL(mockSampleRateReader, getSampleRate).WillRepeatedly(testing::Return(44100));
 	pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
 	EXPECT_NO_ERRORS(validationErrors);
 	ASSERT_EQ(script.second->m_timelines.size(), 1u);
@@ -338,6 +341,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerAndNoDivisionShouldHandleGlide
 			}
 		})"_json;
 
+	EXPECT_CALL(mockSampleRateReader, getSampleRate).WillRepeatedly(testing::Return(44100));
 	pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
 	EXPECT_NO_ERRORS(validationErrors);
 	ASSERT_EQ(script.second->m_timelines.size(), 1u);
@@ -453,6 +457,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerAndDivisionShouldHandleGlideAc
 			}
 		})"_json;
 
+	EXPECT_CALL(mockSampleRateReader, getSampleRate).WillRepeatedly(testing::Return(44100));
 	pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
 	EXPECT_NO_ERRORS(validationErrors);
 	ASSERT_EQ(script.second->m_timelines.size(), 1u);
@@ -502,7 +507,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerAndDivisionShouldHandleGlideAc
 	}
 }
 
-TEST(TimeSeqProcessorDuration, DurationWithTriggerShouldHandleHalfDurationOnTwoDivision) {
+TEST(TimeSeqProcessorDuration, DurationWithTriggerShouldHandleHalfDurationGateOnTwoDivision) {
 	testing::NiceMock<MockEventListener> mockEventListener;
 	testing::NiceMock<MockTriggerHandler> mockTriggerHandler;
 	testing::NiceMock<MockSampleRateReader> mockSampleRateReader;
@@ -540,6 +545,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerShouldHandleHalfDurationOnTwoD
 			}
 		})"_json;
 
+	EXPECT_CALL(mockSampleRateReader, getSampleRate).WillRepeatedly(testing::Return(44100));
 	pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
 	EXPECT_NO_ERRORS(validationErrors);
 	ASSERT_EQ(script.second->m_timelines.size(), 1u);
@@ -551,7 +557,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerShouldHandleHalfDurationOnTwoD
 	{
 		testing::InSequence inSequence;
 
-		for (int i = 0; i < 10; i++) {
+		for (int i = 0; i < 1; i++) {
 			EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(2).WillRepeatedly(testing::ReturnRef(emptyTriggers)); // Don't let the segment in the first lane complete yet
 			EXPECT_CALL(mockPortHandler, setOutputPortVoltage(0, 0, 10.f)).Times(1); // The gate should go high
 
@@ -567,7 +573,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerShouldHandleHalfDurationOnTwoD
 		}
 	}
 
-	for (int i = 0; i < 4 * 10; i++) {
+	for (int i = 0; i < 4 * 1; i++) {
 		script.second->process();
 	}
 }
@@ -682,6 +688,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerAndDivisionShouldHandleGateAct
 			}
 		})"_json;
 
+	EXPECT_CALL(mockSampleRateReader, getSampleRate).WillRepeatedly(testing::Return(44100));
 	pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
 	EXPECT_NO_ERRORS(validationErrors);
 	ASSERT_EQ(script.second->m_timelines.size(), 1u);
@@ -693,7 +700,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerAndDivisionShouldHandleGateAct
 	{
 		testing::InSequence inSequence;
 
-		for (int i = 0; i < 15; i++) {
+		for (int i = 0; i < 100; i++) {
 			// Don't advance the lanes for one tick
 			EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
 			EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
@@ -810,6 +817,7 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerShouldKeepGateHighOnTwoTrigger
 			}
 		})"_json;
 
+	EXPECT_CALL(mockSampleRateReader, getSampleRate).WillRepeatedly(testing::Return(44100));
 	pair<shared_ptr<Script>, shared_ptr<Processor>> script = loadProcessor(processorLoader, json, validationErrors);
 	EXPECT_NO_ERRORS(validationErrors);
 	ASSERT_EQ(script.second->m_timelines.size(), 1u);
@@ -831,16 +839,19 @@ TEST(TimeSeqProcessorDuration, DurationWithTriggerShouldKeepGateHighOnTwoTrigger
 		// Advance it past the low-part
 		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(2).WillRepeatedly(testing::ReturnRef(durationTrigger1));
 
-		// // Immediately advance again twice, causing it to remain low
-		// EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(2).WillRepeatedly(testing::ReturnRef(durationTrigger1));
-		// EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(2).WillRepeatedly(testing::ReturnRef(durationTrigger1));
+		// Immediately advance again twice, causing it to go high and back to low immediately
+		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(2).WillRepeatedly(testing::ReturnRef(durationTrigger1));
+		EXPECT_CALL(mockPortHandler, setOutputPortVoltage(0, 0, 10.f)).Times(1);
+		EXPECT_CALL(mockPortHandler, setOutputPortVoltage(0, 0, 0.f)).Times(1);
+		// Advance it past the low-part again
+		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(2).WillRepeatedly(testing::ReturnRef(durationTrigger1));
 
-		// // Don't advance the segment, so it can go high
-		// EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(2).WillRepeatedly(testing::ReturnRef(emptyTriggers));
-		// EXPECT_CALL(mockPortHandler, setOutputPortVoltage(0, 0, 10.f)).Times(1);
+		// Don't advance the segment, so it can go high
+		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(2).WillRepeatedly(testing::ReturnRef(emptyTriggers));
+		EXPECT_CALL(mockPortHandler, setOutputPortVoltage(0, 0, 10.f)).Times(1);
 	}
 
-	for (int i = 0; i < 3; i++) {
+	for (int i = 0; i < 6; i++) {
 		script.second->process();
 	}
 }

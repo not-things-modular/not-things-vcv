@@ -124,13 +124,13 @@ TEST(TimeSeqProcessorGateAction, GateActionWithoutGateHighRatioOrGateHighDuratio
 		// The third segment should go high on its first process
 		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
 		EXPECT_CALL(mockPortHandler, setOutputPortVoltage(2, 0, 10.f)).Times(1);
-		// The gate should remain high for the next 5 calls
-		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(5).WillRepeatedly(testing::ReturnRef(emptyTriggers));
+		// The gate should remain high for the next 4 calls
+		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(4).WillRepeatedly(testing::ReturnRef(emptyTriggers));
 		// The gate should go low for the second half of the third segment
 		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
 		EXPECT_CALL(mockPortHandler, setOutputPortVoltage(2, 0, 0.f)).Times(1);
-		// The gate should remain low for the next 4 calls
-		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(4).WillRepeatedly(testing::ReturnRef(emptyTriggers));
+		// The gate should remain low for the next 5 calls
+		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(5).WillRepeatedly(testing::ReturnRef(emptyTriggers));
 	}
 
 	for (int i = 0; i < 41; i++) {
@@ -194,13 +194,13 @@ TEST(TimeSeqProcessorGateAction, GateActionWithGateHighRatioShouldRemainHighForR
 		// The third segment should go high on its first process
 		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
 		EXPECT_CALL(mockPortHandler, setOutputPortVoltage(2, 0, 10.f)).Times(1);
-		// The gate should remain high for the next 5 calls
-		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(2).WillRepeatedly(testing::ReturnRef(emptyTriggers));
+		// The gate should remain high for the next call
+		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillRepeatedly(testing::ReturnRef(emptyTriggers));
 		// The gate should go low for the second half of the third segment
 		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(1).WillOnce(testing::ReturnRef(emptyTriggers));
 		EXPECT_CALL(mockPortHandler, setOutputPortVoltage(2, 0, 0.f)).Times(1);
-		// The gate should remain low for the next 4 calls
-		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(7).WillRepeatedly(testing::ReturnRef(emptyTriggers));
+		// The gate should remain low for the next 8 calls
+		EXPECT_CALL(mockTriggerHandler, getTriggers()).Times(8).WillRepeatedly(testing::ReturnRef(emptyTriggers));
 	}
 
 	for (int i = 0; i < 41; i++) {
