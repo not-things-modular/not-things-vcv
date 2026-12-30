@@ -85,13 +85,13 @@ void SegmentProcessor::processEndActions() {
 void SegmentProcessor::processOngoingActions(bool start, bool end) {
 	for (const shared_ptr<ActionOngoingProcessor>& actionProcessor : m_ongoingActions) {
 		if (start) {
-			actionProcessor->start(m_duration->getDuration(), m_duration->getTimingType());
+			actionProcessor->start(m_duration->getDuration());
 		}
 
 		if (end) {
 			actionProcessor->end();
 		} else {
-			actionProcessor->process(m_duration->getPosition(), m_duration->getTimingType());
+			actionProcessor->process(m_duration->getPosition());
 		}
 	}
 }
@@ -128,12 +128,8 @@ void DurationProcessor::resetPosition() {
 	m_position = 0;
 }
 
-void DurationProcessor::increasePosition() {
-	m_position++;
-}
-
-DurationProcessor::TimingType TimeDurationProcessor::getTimingType() {
-	return TimingType::TYPE_TIME;
+void DurationProcessor::increasePosition(uint64_t stepSize) {
+	m_position += stepSize;
 }
 
 double TimeDurationProcessor::process(double drift) {
@@ -206,11 +202,7 @@ void DurationVariableHzProcessor::prepareForStart() {
 }
 
 
-DurationTriggerProcessor::DurationTriggerProcessor(const std::string triggerId, unsigned int division, TriggerHandler *triggerHandler) : m_triggerHandler(triggerHandler), m_triggerId(triggerId), m_division(division) {}
-
-DurationProcessor::TimingType DurationTriggerProcessor::getTimingType() {
-	return TimingType::TYPE_TRIGGER;
-}
+DurationTriggerProcessor::DurationTriggerProcessor(const std::string triggerId, unsigned int division, float sampleRate, TriggerHandler *triggerHandler) : m_counterStepSize(sampleRate / 250), m_triggerHandler(triggerHandler), m_triggerId(triggerId), m_division(division) {}
 
 void DurationTriggerProcessor::prepareForStart() {}
 
@@ -220,7 +212,8 @@ double DurationTriggerProcessor::process(double drift) {
 		// The duration is expected to start from 1 iso 0, so reported position and duration is increased by 1
 		resetPosition();
 		increasePosition();
-		setDuration(m_division + 1);
+		// increasePosition(m_counterStepSize); // Advance by the counter step size (iso 1): step size is set to 4 milliseconds, so that gate actions that might be using this duration length don't begin rounding due to the "minimum 1 ms" ruie for gate section durations
+		setDuration((m_division * m_counterStepSize) + 1);
 	}
 	setState(DurationState::STATE_PROGRESS);
 
@@ -228,7 +221,7 @@ double DurationTriggerProcessor::process(double drift) {
 	if (triggers.size() > 0) {
 		if (find(triggers.begin(), triggers.end(), m_triggerId) != triggers.end()) {
 			m_triggerCounter++;
-			increasePosition();
+			increasePosition(m_counterStepSize);
 			if (m_triggerCounter >= m_division) {
 				setState(DurationState::STATE_END);
 			}

@@ -357,8 +357,7 @@ struct ActionRemoveFromSequenceProcessor : ActionProcessor {
 };
 
 struct DurationProcessor {
-	enum TimingType { TYPE_TIME, TYPE_TRIGGER };
-	enum DurationState { STATE_START, STATE_PROGRESS, STATE_END }; 
+	enum DurationState { STATE_START, STATE_PROGRESS, STATE_END };
 	virtual void prepareForStart() = 0;
 
 	DurationState getState();
@@ -366,7 +365,6 @@ struct DurationProcessor {
 	uint64_t getDuration();
 	double getDrift();
 
-	virtual TimingType getTimingType() = 0;
 	virtual double process(double drift) = 0;
 	virtual void reset() = 0;
 
@@ -375,7 +373,7 @@ struct DurationProcessor {
 	void setDrift(double drift);
 
 	void resetPosition();
-	void increasePosition();
+	void increasePosition(uint64_t stepSize = 1);
 
 	nt_private:
 		DurationState m_state = STATE_START;
@@ -387,8 +385,8 @@ struct DurationProcessor {
 struct ActionOngoingProcessor {
 	ActionOngoingProcessor(const std::shared_ptr<IfProcessor>& ifProcessor);
 
-	virtual void start(uint64_t glideLength, DurationProcessor::TimingType timingType);
-	virtual void process(uint64_t glidePosition, DurationProcessor::TimingType timingType) = 0;
+	virtual void start(uint64_t glideLength);
+	virtual void process(uint64_t glidePosition) = 0;
 	virtual void end() = 0;
 
 	protected:
@@ -404,8 +402,8 @@ struct ActionOngoingProcessor {
 struct ActionGlideProcessor : ActionOngoingProcessor {
 	ActionGlideProcessor(float easeFactor, bool easePow, const std::shared_ptr<ValueProcessor>& startValue, const std::shared_ptr<ValueProcessor>& endValue, const std::shared_ptr<IfProcessor>& ifProcessor, int outputPort, int outputChannel, const std::string& variable, PortHandler* portHandler, VariableHandler* variableHandler);
 
-	void start(uint64_t glideLength, DurationProcessor::TimingType timingType) override;
-	void process(uint64_t glidePosition, DurationProcessor::TimingType timingType) override;
+	void start(uint64_t glideLength) override;
+	void process(uint64_t glidePosition) override;
 	void end() override;
 
 	nt_private:
@@ -435,7 +433,6 @@ struct ActionGlideProcessor : ActionOngoingProcessor {
 };
 
 struct TimeDurationProcessor : DurationProcessor {
-	TimingType getTimingType() override;
 	double process(double drift) override;
 	void reset() override;
 };
@@ -467,14 +464,14 @@ struct DurationVariableHzProcessor : TimeDurationProcessor {
 };
 
 struct DurationTriggerProcessor : DurationProcessor {
-	DurationTriggerProcessor(const std::string triggerId, unsigned int division, TriggerHandler *triggerHandler);
+	DurationTriggerProcessor(const std::string triggerId, unsigned int division, float sampleRate, TriggerHandler *triggerHandler);
 
-	TimingType getTimingType() override;
 	void prepareForStart() override;
 	double process(double drift) override;
 	void reset() override;
 
 	nt_private:
+		uint64_t m_counterStepSize; // By how many each trigger advances the position counter.
 		TriggerHandler *m_triggerHandler;
 		const std::string m_triggerId;
 		unsigned int m_division;
@@ -485,8 +482,8 @@ struct DurationTriggerProcessor : DurationProcessor {
 struct ActionGateProcessor : ActionOngoingProcessor {
 	ActionGateProcessor(float gateHighRatio, const std::shared_ptr<DurationProcessor> gateHighDuration, const std::shared_ptr<IfProcessor>& ifProcessor, int outputPort, int outputChannel, float sampleRate, PortHandler* portHandler);
 
-	void start(uint64_t glideLength, DurationProcessor::TimingType timingType) override;
-	void process(uint64_t glidePosition, DurationProcessor::TimingType timingType) override;
+	void start(uint64_t glideLength) override;
+	void process(uint64_t glidePosition) override;
 	void end() override;
 
 	nt_private:

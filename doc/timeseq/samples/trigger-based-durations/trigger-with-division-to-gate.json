@@ -1,0 +1,39 @@
+{
+	"$schema": "https://not-things.com/schemas/timeseq-script-1.4.0.schema.json",
+	"type": "not-things_timeseq_script",
+	"version": "1.4.0",
+	"input-triggers": [
+		{
+			"x-description": "The input port on which the external clock signal is received",
+			"id": "input-clock-trigger",
+			"input": 1
+		}
+	],
+	"timelines": [
+		{
+			"lanes": [
+				{
+					"loop": true,
+					"x-description": "A lane in which the segments advance when a trigger is received",
+					"segments": [
+						{
+							"x-description": "A segment that lasts for two incoming triggers",
+							"duration": {
+								"trigger": "input-clock-trigger",
+								"division": 2
+							},
+							"actions": [
+								{
+									"x-description": "Generate a gate signal, which will remain high for one trigger, and low for another",
+									"timing": "gate",
+									"gate-high-ratio": 0.5,
+									"output": 1
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}
