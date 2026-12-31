@@ -202,9 +202,12 @@ void DurationVariableHzProcessor::prepareForStart() {
 }
 
 
-DurationTriggerProcessor::DurationTriggerProcessor(const std::string triggerId, unsigned int division, float sampleRate, TriggerHandler *triggerHandler) : m_counterStepSize(sampleRate / 250), m_triggerHandler(triggerHandler), m_triggerId(triggerId), m_division(division) {}
+DurationTriggerProcessor::DurationTriggerProcessor(const std::string triggerId, std::shared_ptr<ValueProcessor>& divisionValue, float sampleRate, TriggerHandler *triggerHandler) : m_counterStepSize(sampleRate / 250), m_triggerHandler(triggerHandler), m_triggerId(triggerId), m_divisionValue(divisionValue) {}
 
-void DurationTriggerProcessor::prepareForStart() {}
+void DurationTriggerProcessor::prepareForStart() {
+	double value = round(m_divisionValue->process());
+	m_division = (value > 0.f) ? static_cast<unsigned int>(value) : 0;
+}
 
 double DurationTriggerProcessor::process(double drift) {
 	if (getState() == DurationState::STATE_START) {

@@ -464,7 +464,7 @@ struct DurationVariableHzProcessor : TimeDurationProcessor {
 };
 
 struct DurationTriggerProcessor : DurationProcessor {
-	DurationTriggerProcessor(const std::string triggerId, unsigned int division, float sampleRate, TriggerHandler *triggerHandler);
+	DurationTriggerProcessor(const std::string triggerId, std::shared_ptr<ValueProcessor>& divisionValue, float sampleRate, TriggerHandler *triggerHandler);
 
 	void prepareForStart() override;
 	double process(double drift) override;
@@ -474,8 +474,9 @@ struct DurationTriggerProcessor : DurationProcessor {
 		uint64_t m_counterStepSize; // By how many each trigger advances the position counter.
 		TriggerHandler *m_triggerHandler;
 		const std::string m_triggerId;
-		unsigned int m_division;
+		std::shared_ptr<ValueProcessor> m_divisionValue;
 
+		unsigned int m_division = 0;
 		unsigned int m_triggerCounter = 0;
 };
 

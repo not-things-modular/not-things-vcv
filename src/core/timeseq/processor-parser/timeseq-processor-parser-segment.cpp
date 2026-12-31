@@ -73,7 +73,21 @@ const shared_ptr<SegmentProcessor> ProcessorScriptParser::parseResolvedSegment(c
 
 
 	// If the duration of the segment is trigger-based without division, validate that there are no gate actions present (which can't be performed on a 1-trigger length duration)
-	bool isSingleTriggerDuration = (scriptSegment->duration.triggerId.length() > 0) && ((!scriptSegment->duration.triggerDivision) || (*scriptSegment->duration.triggerDivision.get() == 1));
+	bool isSingleTriggerDuration = false;
+	if (scriptSegment->duration.triggerId.length() > 0) {
+		if (scriptSegment->duration.triggerDivision) {
+			// If there is a trigger division set, check i it is set to 1
+			isSingleTriggerDuration = (*scriptSegment->duration.triggerDivision.get()) == 1;
+		} else if (scriptSegment->duration.triggerDivisionValue) {
+			// If there is a trigger division value set, check if it has a constant voltage value that evaluates to 1
+			if ((scriptSegment->duration.triggerDivisionValue->voltage) && (round(*scriptSegment->duration.triggerDivisionValue->voltage.get()) > 2.f)) {
+				isSingleTriggerDuration = true;
+			}
+		} else {
+			// If there is no trigger division and no trigger division value set, the division defaults to 1
+			isSingleTriggerDuration = true;
+		}
+	}
 
 	int count = 0;
 	vector<shared_ptr<ActionProcessor>> startActions;
@@ -261,8 +275,16 @@ const shared_ptr<DurationProcessor> ProcessorScriptParser::parseDuration(const S
 		return make_shared<DurationVariableHzProcessor>(valueProcessor, m_sampleRateReader->getSampleRate());
 	} else if (scriptDuration->triggerId.size() > 0) {
 		// Construct a trigger-based duration processor
-		unsigned int division = scriptDuration->triggerDivision ? *scriptDuration->triggerDivision.get() : 1;
-		return make_shared<DurationTriggerProcessor>(scriptDuration->triggerId, division, m_sampleRateReader->getSampleRate(), m_triggerHandler);
+		shared_ptr<ValueProcessor> divisionValue;
+		if (scriptDuration->triggerDivision) {
+			divisionValue = make_shared<StaticValueProcessor>(static_cast<float>(*scriptDuration->triggerDivision.get()), vector<shared_ptr<CalcProcessor>>(), false);
+		} else if (scriptDuration->triggerDivisionValue) {
+			vector<string> stack;
+			divisionValue = parseValue(scriptDuration->triggerDivisionValue.get(), stack);
+		} else {
+			divisionValue = make_shared<StaticValueProcessor>(1.f, vector<shared_ptr<CalcProcessor>>(), false);
+		}
+		return make_shared<DurationTriggerProcessor>(scriptDuration->triggerId, divisionValue, m_sampleRateReader->getSampleRate(), m_triggerHandler);
 	} else {
 		// Construct a variable duration processor with a factor
 		shared_ptr<ValueProcessor> valueProcessor;

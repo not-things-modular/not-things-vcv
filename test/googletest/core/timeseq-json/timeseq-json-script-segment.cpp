@@ -1013,7 +1013,7 @@ TEST(TimeSeqJsonScriptSegment, ParseScriptShouldFailOnDurationWithNonNumericDivi
 
 	shared_ptr<Script> script = loadScript(jsonLoader, json, validationErrors);
 	ASSERT_EQ(validationErrors.size(), 1u);
-	expectError(validationErrors, ValidationErrorCode::Duration_DivisionNumber, "/timelines/0/lanes/0/segments/0/duration");
+	expectError(validationErrors, ValidationErrorCode::Duration_DivisionNumberOrValue, "/timelines/0/lanes/0/segments/0/duration");
 }
 
 TEST(TimeSeqJsonScriptSegment, ParseScriptShouldFailOnDurationWithNonIntegerDivision) {
@@ -1035,7 +1035,7 @@ TEST(TimeSeqJsonScriptSegment, ParseScriptShouldFailOnDurationWithNonIntegerDivi
 
 	shared_ptr<Script> script = loadScript(jsonLoader, json, validationErrors);
 	ASSERT_EQ(validationErrors.size(), 1u);
-	expectError(validationErrors, ValidationErrorCode::Duration_DivisionNumber, "/timelines/0/lanes/0/segments/0/duration");
+	expectError(validationErrors, ValidationErrorCode::Duration_DivisionNumberOrValue, "/timelines/0/lanes/0/segments/0/duration");
 }
 
 TEST(TimeSeqJsonScriptSegment, ParseScriptShouldFailOnDurationWithZeroDivision) {
@@ -1057,7 +1057,7 @@ TEST(TimeSeqJsonScriptSegment, ParseScriptShouldFailOnDurationWithZeroDivision) 
 
 	shared_ptr<Script> script = loadScript(jsonLoader, json, validationErrors);
 	ASSERT_EQ(validationErrors.size(), 1u);
-	expectError(validationErrors, ValidationErrorCode::Duration_DivisionNumber, "/timelines/0/lanes/0/segments/0/duration");
+	expectError(validationErrors, ValidationErrorCode::Duration_DivisionNumberOrValue, "/timelines/0/lanes/0/segments/0/duration");
 }
 
 TEST(TimeSeqJsonScriptSegment, ParseScriptShouldFailOnDurationWithNegativeDivision) {
@@ -1079,7 +1079,7 @@ TEST(TimeSeqJsonScriptSegment, ParseScriptShouldFailOnDurationWithNegativeDivisi
 
 	shared_ptr<Script> script = loadScript(jsonLoader, json, validationErrors);
 	ASSERT_EQ(validationErrors.size(), 1u);
-	expectError(validationErrors, ValidationErrorCode::Duration_DivisionNumber, "/timelines/0/lanes/0/segments/0/duration");
+	expectError(validationErrors, ValidationErrorCode::Duration_DivisionNumberOrValue, "/timelines/0/lanes/0/segments/0/duration");
 }
 
 TEST(TimeSeqJsonScriptSegment, ParseScriptShouldFailOnDurationWithDivisionWithoutTrigger) {
@@ -1170,6 +1170,132 @@ TEST(TimeSeqJsonScriptSegment, ParseScriptShouldParseTriggerDurationWithDivision
 	EXPECT_NO_ERRORS(validationErrors);
 	EXPECT_EQ(script->timelines[0].lanes[0].segments[0].duration.triggerId, "my-trigger");
 	EXPECT_EQ(*script->timelines[0].lanes[0].segments[0].duration.triggerDivision, 5u);
+}
+
+TEST(TimeSeqJsonScriptSegment, ParseScriptShouldFailOnDurationWithTriggerWithANonNumericOrValueDivision) {
+	vector<ValidationError> validationErrors;
+	JsonLoader jsonLoader;
+    json json = R"({
+		"type": "not-things_timeseq_script",
+		"version": ")" SCRIPT_VERSION_1_4_0 R"(",
+		"timelines": [
+			{ "lanes": [
+				{
+					"segments": [
+						{ "duration": { "millis": 5, "division": "not-a-value-or-integer" } }
+					]
+				}
+			] }
+		]
+	})"_json;
+
+	shared_ptr<Script> script = loadScript(jsonLoader, json, validationErrors);
+	ASSERT_EQ(validationErrors.size(), 1u);
+	expectError(validationErrors, ValidationErrorCode::Duration_DivisionNumberOrValue, "/timelines/0/lanes/0/segments/0/duration/division");
+}
+
+TEST(TimeSeqJsonScriptSegment, ParseScriptShouldFailOnDurationWithTriggerWithAnInvalidValueDuration) {
+	vector<ValidationError> validationErrors;
+	JsonLoader jsonLoader;
+    json json = R"({
+		"type": "not-things_timeseq_script",
+		"version": ")" SCRIPT_VERSION_1_4_0 R"(",
+		"timelines": [
+			{ "lanes": [
+				{
+					"segments": [
+						{ "duration": { "trigger": "my-trigger", "division": { "not": "a value" } } }
+					]
+				}
+			] }
+		]
+	})"_json;
+
+	shared_ptr<Script> script = loadScript(jsonLoader, json, validationErrors);
+	ASSERT_GT(validationErrors.size(), 0u);
+	expectError(validationErrors, ValidationErrorCode::Unknown_Property, "/timelines/0/lanes/0/segments/0/duration");
+}
+
+TEST(TimeSeqJsonScriptSegment, ParseScriptShouldFailOnDurationWithTriggerWithVoltageValueDivisionThatEvaluatesBelow1) {
+	vector<ValidationError> validationErrors;
+	JsonLoader jsonLoader;
+    json json = R"({
+		"type": "not-things_timeseq_script",
+		"version": ")" SCRIPT_VERSION_1_4_0 R"(",
+		"timelines": [
+			{ "lanes": [
+				{
+					"segments": [
+						{ "duration": { "trigger": "my-trigger", "division": { "voltage": 0.45 } } }
+					]
+				}
+			] }
+		]
+	})"_json;
+
+	shared_ptr<Script> script = loadScript(jsonLoader, json, validationErrors);
+	ASSERT_EQ(validationErrors.size(), 1u);
+	expectError(validationErrors, ValidationErrorCode::Duration_DivisionNumberOrValue, "/timelines/0/lanes/0/segments/0/duration");
+}
+
+TEST(TimeSeqJsonScriptSegment, ParseScriptShouldParseTriggerDurationWithDivisionVoltageValueThatEvaluatesToOneOrHigher) {
+	vector<ValidationError> validationErrors;
+	JsonLoader jsonLoader;
+    json json = R"({
+		"type": "not-things_timeseq_script",
+		"version": ")" SCRIPT_VERSION_1_4_0 R"(",
+		"timelines": [
+			{ "lanes": [
+				{
+					"segments": [
+						{ "duration": { "trigger": "my-trigger", "division": { "voltage": 0.5 } } },
+						{ "duration": { "trigger": "my-trigger", "division": { "voltage": 1 } } },
+						{ "duration": { "trigger": "my-trigger", "division": { "voltage": 10 } } }
+					]
+				}
+			] }
+		]
+	})"_json;
+
+	shared_ptr<Script> script = loadScript(jsonLoader, json, validationErrors);
+	EXPECT_NO_ERRORS(validationErrors);
+	EXPECT_EQ(script->timelines[0].lanes[0].segments[0].duration.triggerId, "my-trigger");
+	EXPECT_TRUE(script->timelines[0].lanes[0].segments[0].duration.triggerDivisionValue);
+	EXPECT_TRUE(script->timelines[0].lanes[0].segments[0].duration.triggerDivisionValue->voltage);
+	EXPECT_EQ(*script->timelines[0].lanes[0].segments[0].duration.triggerDivisionValue->voltage.get(), 0.5);
+	EXPECT_EQ(script->timelines[0].lanes[0].segments[1].duration.triggerId, "my-trigger");
+	EXPECT_TRUE(script->timelines[0].lanes[0].segments[1].duration.triggerDivisionValue);
+	EXPECT_TRUE(script->timelines[0].lanes[0].segments[1].duration.triggerDivisionValue->voltage);
+	EXPECT_EQ(*script->timelines[0].lanes[0].segments[1].duration.triggerDivisionValue->voltage.get(), 1);
+	EXPECT_EQ(script->timelines[0].lanes[0].segments[2].duration.triggerId, "my-trigger");
+	EXPECT_TRUE(script->timelines[0].lanes[0].segments[2].duration.triggerDivisionValue);
+	EXPECT_TRUE(script->timelines[0].lanes[0].segments[2].duration.triggerDivisionValue->voltage);
+	EXPECT_EQ(*script->timelines[0].lanes[0].segments[2].duration.triggerDivisionValue->voltage.get(), 10);
+}
+
+TEST(TimeSeqJsonScriptSegment, ParseScriptShouldParseTriggerDurationWithDivisionInputValue) {
+	vector<ValidationError> validationErrors;
+	JsonLoader jsonLoader;
+    json json = R"({
+		"type": "not-things_timeseq_script",
+		"version": ")" SCRIPT_VERSION_1_4_0 R"(",
+		"timelines": [
+			{ "lanes": [
+				{
+					"segments": [
+						{ "duration": { "trigger": "my-trigger", "division": { "input": 3 } } }
+					]
+				}
+			] }
+		]
+	})"_json;
+
+	shared_ptr<Script> script = loadScript(jsonLoader, json, validationErrors);
+	EXPECT_NO_ERRORS(validationErrors);
+	EXPECT_EQ(script->timelines[0].lanes[0].segments[0].duration.triggerId, "my-trigger");
+	EXPECT_TRUE(script->timelines[0].lanes[0].segments[0].duration.triggerDivisionValue);
+	EXPECT_TRUE(script->timelines[0].lanes[0].segments[0].duration.triggerDivisionValue->input);
+	EXPECT_EQ(script->timelines[0].lanes[0].segments[0].duration.triggerDivisionValue->input->index, 3);
 }
 
 TEST(TimeSeqJsonScriptSegment, ParseScriptShouldSucceedWithoutActions) {

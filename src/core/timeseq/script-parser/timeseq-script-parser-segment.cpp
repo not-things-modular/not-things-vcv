@@ -165,10 +165,21 @@ ScriptDuration JsonScriptParser::parseDuration(const json& durationJson) {
 
 	json::const_iterator division = durationJson.find("division");
 	if (division != durationJson.end()) {
-		if ((division->is_number_integer()) && (division->get<int>() > 0)) {
-			duration.triggerDivision.reset(new unsigned int(division->get<unsigned int>()));
+		if (division->is_object()) {
+			ScriptValue *scriptValue = new ScriptValue(parseValue(*division, true, "division", ValidationErrorCode::Duration_DivisionNumberOrValue, "'division' must be an object or a positive integer number > 0."));
+			duration.triggerDivisionValue.reset(scriptValue);
+			if ((duration.triggerDivisionValue->voltage) && (round(*duration.triggerDivisionValue->voltage.get()) < 1)) {
+				addValidationError(&m_context.validationErrors, m_context.location, ValidationErrorCode::Duration_DivisionNumberOrValue, "'division' can not be a value object that evaluates to a number below 1.");
+			}
+		}
+		else if ((division->is_number_integer())) {
+			if (division->get<int>() > 0) {
+				duration.triggerDivision.reset(new unsigned int(division->get<unsigned int>()));
+			} else {
+				addValidationError(&m_context.validationErrors, m_context.location, ValidationErrorCode::Duration_DivisionNumberOrValue, "'division' must be a positive integer number > 0.");
+			}
 		} else {
-			addValidationError(&m_context.validationErrors, m_context.location, ValidationErrorCode::Duration_DivisionNumber, "'division' must be a positive integer number.");
+			addValidationError(&m_context.validationErrors, m_context.location, ValidationErrorCode::Duration_DivisionNumberOrValue, "'division' must be a positive integer number > 0 or a value object.");
 		}
 	}
 
@@ -183,7 +194,7 @@ ScriptDuration JsonScriptParser::parseDuration(const json& durationJson) {
 	} else if ((!duration.bars) && (duration.beats) && (*duration.beats.get() == 0)) {
 		addValidationError(&m_context.validationErrors, m_context.location, ValidationErrorCode::Duration_BeatsNotZero, "'beats' can not be 0 unless 'bars' is also used.");
 	}
-	if ((duration.triggerDivision) && (duration.triggerId.length() == 0)) {
+	if (((duration.triggerDivision) || (duration.triggerDivisionValue)) && (duration.triggerId.length() == 0)) {
 		addValidationError(&m_context.validationErrors, m_context.location, ValidationErrorCode::Duration_DivisionWithoutTrigger, "'division' can not be used without 'trigger'.");
 	}
 

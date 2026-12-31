@@ -121,7 +121,7 @@ enum ValidationErrorCode {
 	Duration_BarsButNoBpb = 809,
 	Duration_BeatsNotZero = 810,
 	Duration_TriggerNotString = 811, // Since 1.4.0
-	Duration_DivisionNumber = 812, // Since 1.4.0
+	Duration_DivisionNumberOrValue = 812, // Since 1.4.0
 	Duration_DivisionWithoutTrigger = 813, // Since 1.4.0
 
 	Action_RefOrInstance = 900,

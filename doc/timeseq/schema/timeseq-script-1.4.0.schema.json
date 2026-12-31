@@ -507,8 +507,13 @@
 						},
 						"division": {
 							"description": "Specifies how many triggers should be received before the duration completes",
-							"type": "integer",
-							"minimum": 1
+							"oneOf": [
+								{
+									"type": "number",
+									"exclusiveMinimum": 0
+								},
+								{ "$ref": "#/definitions/value-full" }
+							]
 						}
 					},
 					"required": [ "trigger" ]
